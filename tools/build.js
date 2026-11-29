@@ -531,18 +531,22 @@ const gaTag = (link) => GA_ID ? `<script async src="https://www.googletagmanager
 // Google Tag Manager container (tools/gtm.id). Don't also add a GA4 tag inside GTM, or visits count twice.
 const GTM_FILE = path.join(__dirname, 'gtm.id');
 const GTM_ID = fs.existsSync(GTM_FILE) ? fs.readFileSync(GTM_FILE, 'utf8').trim() : '';
-const gtmHead = GTM_ID ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');</script>` : '';
-const gtmBody = GTM_ID ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
+const gtmHead = GTM_ID ? `<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_ID}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>` : '';
 const withGA = (html, link) => {
   if (GA_ID) html = html.replace('</head>', gaTag(link) + '\n</head>');
-  if (GTM_ID) html = html.replace('</head>', gtmHead + '\n</head>').replace(/<body([^>]*)>/, (m) => m + '\n' + gtmBody);
+  if (GTM_ID) html = html.replace('</head>', gtmHead + '\n</head>');
   return html;
 };
 for (const t of THEMES) {
   const live = t.slug === LIVE;
   const dir = live ? path.join(ROOT, t.slug) : path.join(ROOT, 'archive', t.slug);
   const up = live ? '' : '../';
-  const w = html => live ? html : gate(html);
+  const w = html => live ? html : withGA(gate(html), 'archive-' + t.slug);
   if (!live) fs.mkdirSync(dir, { recursive: true });
   if (!live) fs.writeFileSync(path.join(dir, 'index.html'), w(page(t, 'S', up + '../')));
   if (t.variants && !live) for (const g of ['S', 'A', 'N']) {
@@ -569,14 +573,20 @@ for (const t of THEMES) {
       fs.mkdirSync(path.join(ROOT, NAMES[g]), { recursive: true });
       fs.writeFileSync(path.join(ROOT, NAMES[g], 'index.html'), withGA(page(t, g, '../'), NAMES[g]));
       fs.mkdirSync(path.join(ROOT, g), { recursive: true });
-      fs.writeFileSync(path.join(ROOT, g, 'index.html'), stub('/' + NAMES[g] + '/'));
+      fs.writeFileSync(path.join(ROOT, g, 'index.html'), withGA(stub('/' + NAMES[g] + '/'), 'short-' + g));
     }
-    fs.writeFileSync(path.join(ROOT, 'index.html'), stub('/wedding/'));
-    // 404 page gets the same tag so broken/mistyped links show up in GA.
-    const f404 = path.join(ROOT, '404.html');
-    let h404 = fs.readFileSync(f404, 'utf8').replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com[\s\S]*?<\/script>\n<script>window\.dataLayer[\s\S]*?<\/script>/, '').replace(/\n?<script>\(function\(w,d,s,l,i\)[\s\S]*?<\/script>/, '').replace(/\n?<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html[\s\S]*?<\/noscript>/, '');
-    fs.writeFileSync(f404, withGA(h404, '404'));
+    fs.writeFileSync(path.join(ROOT, 'index.html'), withGA(stub('/wedding/'), 'home'));
+    // Static pages (404, archive login) get the same tags; old tags are stripped first so rebuilds don't duplicate them.
+    const tagStatic = (rel, link) => {
+      const f = path.join(ROOT, rel);
+      const h = fs.readFileSync(f, 'utf8')
+        .replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js[^"]*"><\/script>\n<script>window\.dataLayer[^\n]*<\/script>/g, '')
+        .replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js[^"]*"><\/script>\n<script>\n  window\.dataLayer[\s\S]*?<\/script>/g, '');
+      fs.writeFileSync(f, withGA(h, link));
+    };
+    tagStatic('404.html', '404');
+    tagStatic('archive/login/index.html', 'archive-login');
   }
 }
-if (!process.argv.includes('--no-gallery')) fs.writeFileSync(path.join(ROOT, 'archive', 'index.html'), gate(gallery()));
+if (!process.argv.includes('--no-gallery')) fs.writeFileSync(path.join(ROOT, 'archive', 'index.html'), withGA(gate(gallery()), 'archive'));
 console.log('built', THEMES.length, 'themes');
