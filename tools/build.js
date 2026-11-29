@@ -531,15 +531,11 @@ const gaTag = (link) => GA_ID ? `<script async src="https://www.googletagmanager
 // Google Tag Manager container (tools/gtm.id). Don't also add a GA4 tag inside GTM, or visits count twice.
 const GTM_FILE = path.join(__dirname, 'gtm.id');
 const GTM_ID = fs.existsSync(GTM_FILE) ? fs.readFileSync(GTM_FILE, 'utf8').trim() : '';
-const gtmHead = GTM_ID ? `<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_ID}"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>` : '';
+const gtmHead = GTM_ID ? `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');</script>` : '';
+const gtmBody = GTM_ID ? `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>` : '';
 const withGA = (html, link) => {
   if (GA_ID) html = html.replace('</head>', gaTag(link) + '\n</head>');
-  if (GTM_ID) html = html.replace('</head>', gtmHead + '\n</head>');
+  if (GTM_ID) html = html.replace('</head>', gtmHead + '\n</head>').replace(/<body([^>]*)>/, (m) => m + '\n' + gtmBody);
   return html;
 };
 for (const t of THEMES) {
@@ -581,7 +577,9 @@ for (const t of THEMES) {
       const f = path.join(ROOT, rel);
       const h = fs.readFileSync(f, 'utf8')
         .replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js[^"]*"><\/script>\n<script>window\.dataLayer[^\n]*<\/script>/g, '')
-        .replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js[^"]*"><\/script>\n<script>\n  window\.dataLayer[\s\S]*?<\/script>/g, '');
+        .replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js[^"]*"><\/script>\n<script>\n  window\.dataLayer[\s\S]*?<\/script>/g, '')
+        .replace(/\n?<script>\(function\(w,d,s,l,i\)[^\n]*<\/script>/g, '')
+        .replace(/\n?<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html[^\n]*<\/noscript>/g, '');
       fs.writeFileSync(f, withGA(h, link));
     };
     tagStatic('404.html', '404');

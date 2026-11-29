@@ -10,8 +10,11 @@ GA_ID, GTM_ID = _rd('tools/ga.id'), _rd('tools/gtm.id')
 def tags(h, link):
     t = ''
     if GA_ID: t += f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag(\'js\',new Date());gtag(\'config\',\'{GA_ID}\',{{guest_link:\'{link}\'}});</script>\n'
-    if GTM_ID: t += f'<script async src="https://www.googletagmanager.com/gtm.js?id={GTM_ID}"></script>\n<script>\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){{dataLayer.push(arguments);}}\n  gtag(\'js\', new Date());\n</script>\n'
-    return h.replace('</head>', t + '</head>', 1) if t else h
+    if GTM_ID: t += "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','" + GTM_ID + "');</script>\n"
+    if not t: return h
+    h = h.replace('</head>', t + '</head>', 1)
+    if GTM_ID: h = re.sub(r'(<body[^>]*>)', lambda m: m.group(1) + '\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + GTM_ID + '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>', h, count=1)
+    return h
 for slug in ('royal', 'garden'):
     src = open(f'tools/masters/{slug}.html').read()
     for g in 'SAN':
