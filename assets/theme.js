@@ -1,6 +1,14 @@
 /* Shared invitation engine behaviour. Reads window.THEME = {open, fx, petal, spark, burst, scratch}. */
 (function () {
   var T = window.THEME || {};
+  // Analytics: only fires where the GA tag is present (live guest pages).
+  var track = function (name, params) { try { if (window.gtag) window.gtag('event', name, params || {}); } catch (e) {} };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href');
+    if (/calendar\.google\.com/.test(h)) track('add_to_calendar');
+    else if (/google\.com\/maps|maps\.app\.goo\.gl/.test(h)) track('open_map', { venue: /Atithi/i.test(h) ? 'Hotel Atithi' : 'The Ramana Grand' });
+  }, true);
   var doc = document.documentElement, body = document.body;
   doc.classList.add('js');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -108,6 +116,7 @@
   }
   function openIt() {
     if (opened) return; opened = true;
+    track('open_invitation');
     op.classList.add('open');
     var sh = window.Shloka;
     if (sh) { sh.unlock(); if (bgm) bgm.play().then(function () { bgm.pause(); bgm.currentTime = 0; }).catch(function () {}); }
@@ -177,7 +186,7 @@
       lastPt = pt; if (++moves % 12 === 0) check();
     };
     var reveal = function () {
-      if (done) return; done = true; box.classList.add('done');
+      if (done) return; done = true; box.classList.add('done'); track('scratch_reveal');
       $('#scratchHint').textContent = 'Our forever begins';
       var r = box.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 170);
     };
