@@ -523,6 +523,12 @@ footer{text-align:center;color:var(--mut);font-size:14px;margin-top:40px;letter-
 const LIVE = 'violet';
 const GATE = fs.readFileSync(path.join(__dirname, 'gate.snippet.html'), 'utf8');
 const gate = html => html.replace('<head>', '<head>\n' + GATE.trim());
+// Google Analytics (GA4) on live guest pages only. ID lives in tools/ga.id; no file = no tracking.
+const GA_FILE = path.join(__dirname, 'ga.id');
+const GA_ID = fs.existsSync(GA_FILE) ? fs.readFileSync(GA_FILE, 'utf8').trim() : '';
+const gaTag = (link) => GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}',{guest_link:'${link}'});</script>` : '';
+const withGA = (html, link) => GA_ID ? html.replace('</head>', gaTag(link) + '\n</head>') : html;
 for (const t of THEMES) {
   const live = t.slug === LIVE;
   const dir = live ? path.join(ROOT, t.slug) : path.join(ROOT, 'archive', t.slug);
@@ -552,11 +558,15 @@ for (const t of THEMES) {
 `;
     for (const g of ['S', 'A', 'N']) {
       fs.mkdirSync(path.join(ROOT, NAMES[g]), { recursive: true });
-      fs.writeFileSync(path.join(ROOT, NAMES[g], 'index.html'), page(t, g, '../'));
+      fs.writeFileSync(path.join(ROOT, NAMES[g], 'index.html'), withGA(page(t, g, '../'), NAMES[g]));
       fs.mkdirSync(path.join(ROOT, g), { recursive: true });
       fs.writeFileSync(path.join(ROOT, g, 'index.html'), stub('/' + NAMES[g] + '/'));
     }
     fs.writeFileSync(path.join(ROOT, 'index.html'), stub('/wedding/'));
+    // 404 page gets the same tag so broken/mistyped links show up in GA.
+    const f404 = path.join(ROOT, '404.html');
+    let h404 = fs.readFileSync(f404, 'utf8').replace(/\n?<script async src="https:\/\/www\.googletagmanager\.com[\s\S]*?<\/script>\n<script>window\.dataLayer[\s\S]*?<\/script>/, '');
+    fs.writeFileSync(f404, withGA(h404, '404'));
   }
 }
 if (!process.argv.includes('--no-gallery')) fs.writeFileSync(path.join(ROOT, 'archive', 'index.html'), gate(gallery()));
