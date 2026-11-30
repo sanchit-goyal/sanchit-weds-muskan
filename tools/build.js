@@ -568,10 +568,16 @@ for (const t of THEMES) {
     for (const g of ['S', 'A', 'N']) {
       fs.mkdirSync(path.join(ROOT, NAMES[g]), { recursive: true });
       fs.writeFileSync(path.join(ROOT, NAMES[g], 'index.html'), withGA(page(t, g, '../'), NAMES[g]));
-      fs.mkdirSync(path.join(ROOT, g), { recursive: true });
-      fs.writeFileSync(path.join(ROOT, g, 'index.html'), withGA(stub('/' + NAMES[g] + '/'), 'short-' + g));
+      // The old /S, /A, /N short links are retired: no stub pages, so they fall through to the 404 page.
     }
-    fs.writeFileSync(path.join(ROOT, 'index.html'), withGA(stub('/wedding/'), 'home'));
+    // Home page: same design as the guest pages, but only the invite, scratch heart, countdown and sign-off
+    // (no event timeline sections and no venue card).
+    const home = page(t, 'N', '')
+      .replace(/\n?  <section class="sec rv">(?:(?!<\/section>)[\s\S])*?class="(?:tl|venue)[\s\S]*?<\/section>\n?/g, '\n')
+      .replace(/(<div class="b">December 18, 2026<\/div><div class="c">Friday<\/div>)<div class="c">[^<]*<\/div>/, '$1<div class="c">Agra</div>')
+      .replace(/dates=20261218T\d+\/20261219T\d+/, 'dates=20261218/20261219')
+      .replace('location=The%20Ramana%20Grand%2C%20Agra', 'location=Agra');
+    fs.writeFileSync(path.join(ROOT, 'index.html'), withGA(home, 'home'));
     // Static pages (404, archive login) get the same tags; old tags are stripped first so rebuilds don't duplicate them.
     const tagStatic = (rel, link) => {
       const f = path.join(ROOT, rel);
