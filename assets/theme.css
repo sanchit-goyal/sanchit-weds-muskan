@@ -313,6 +313,8 @@ main::before{content:"";position:absolute;inset:0;background:var(--bg-tex,none);
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;background:var(--btn);color:var(--btn-ink);text-decoration:none;font-family:var(--display);font-size:14px;letter-spacing:.08em;box-shadow:0 8px 20px var(--card-shadow);transition:transform .2s}
 .btn:active{transform:scale(.96)}
 .btn svg{width:17px;height:17px}
+.btn-2{margin-top:12px}
+.cal-alt{margin-top:12px;font-size:13px;letter-spacing:.04em;color:var(--muted,inherit);opacity:.85}.cal-alt a{color:inherit;text-decoration:underline;text-underline-offset:3px}.cal-alt-2{margin-top:4px}
 
 /* countdown */
 .count{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}

@@ -6,7 +6,8 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     var h = a.getAttribute('href');
-    if (/calendar\.google\.com/.test(h)) track('add_to_calendar');
+    if (/calendar\.google\.com/.test(h)) track('add_to_calendar', { event_type: /Haldi/.test(h) ? 'haldi' : 'wedding', calendar: 'google' });
+    else if (/\.ics$/.test(h)) track('add_to_calendar', { event_type: /haldi/.test(h) ? 'haldi' : 'wedding', calendar: 'ics' });
     else if (/google\.com\/maps|maps\.app\.goo\.gl/.test(h)) track('open_map', { venue: /Atithi/i.test(h) ? 'Hotel Atithi' : 'The Ramana Grand' });
   }, true);
   var doc = document.documentElement, body = document.body;
